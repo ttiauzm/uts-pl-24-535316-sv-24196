@@ -1,0 +1,183 @@
+openapi: 3.0.3
+info:
+  title: Letterbox API — Film Favorit Pribadi
+  version: 1.1.0
+  description: >
+    Setiap pengguna terautentikasi dapat memiliki maksimal 5 film favorit.
+    Dokumen ini hanya memuat endpoint yang ditambah atau diubah oleh fitur favorit.
+servers:
+  - url: http://localhost:8000/api
+    description: Langsung ke Laravel
+  - url: http://localhost:8080/api
+    description: Lewat Nginx (frontend)
+security:
+  - bearerAuth: []
+tags:
+  - name: Favorites
+paths:
+  /films:
+    get:
+      tags: [Favorites]
+      summary: Daftar film beserta penanda favorit milik pengguna yang login
+      operationId: listFilms
+      responses:
+        '200':
+          description: Array film, terbaru lebih dulu. `is_favorite` hanya berlaku untuk pemanggil.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FilmWithFavorite'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /films/{film}/favorite:
+    parameters:
+      - $ref: '#/components/parameters/FilmId'
+    post:
+      tags: [Favorites]
+      summary: Tambahkan film ke favorit pengguna yang login
+      description: >
+        Urutan pemeriksaan: film ada (404), belum difavoritkan (409), jumlah favorit
+        pengguna < 5 (422).
+      operationId: addFavorite
+      responses:
+        '201':
+          description: Film berhasil ditambahkan ke favorit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteResult'
+              example:
+                message: Film ditambahkan ke favorit.
+                film_id: 12
+                favorites_count: 3
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Film sudah ada di daftar favorit pengguna ini.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: Film sudah ada di daftar favorit.
+        '422':
+          description: Pengguna sudah memiliki 5 favorit.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                message: Maksimal 5 film favorit.
+                errors:
+                  favorite:
+                    - Maksimal 5 film favorit.
+    delete:
+      tags: [Favorites]
+      summary: Hapus film dari favorit pengguna yang login
+      operationId: removeFavorite
+      responses:
+        '200':
+          description: Favorit dihapus; slot kembali tersedia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FavoriteResult'
+              example:
+                message: Film dihapus dari favorit.
+                film_id: 12
+                favorites_count: 2
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: Film tidak ada, atau film itu bukan favorit pengguna ini.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                message: Film tidak ada di daftar favorit.
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token Sanctum dari POST /login
+  parameters:
+    FilmId:
+      name: film
+      in: path
+      required: true
+      description: ID film
+      schema:
+        type: integer
+        minimum: 1
+  responses:
+    Unauthenticated:
+      description: Token tidak ada atau tidak valid.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            message: Unauthenticated.
+    NotFound:
+      description: Film tidak ditemukan.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Film:
+      type: object
+      required: [id, title, director, year, status, created_at, updated_at]
+      properties:
+        id: { type: integer }
+        title: { type: string, maxLength: 255 }
+        director: { type: string, maxLength: 255 }
+        year: { type: integer, minimum: 1888 }
+        status:
+          type: string
+          enum: [ingin_ditonton, sedang_ditonton, sudah_ditonton]
+        rating: { type: integer, minimum: 1, maximum: 5, nullable: true }
+        review: { type: string, maxLength: 1000, nullable: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    FilmWithFavorite:
+      allOf:
+        - $ref: '#/components/schemas/Film'
+        - type: object
+          required: [is_favorite]
+          properties:
+            is_favorite:
+              type: boolean
+              description: true bila film ini favorit pengguna yang sedang login.
+    FavoriteResult:
+      type: object
+      required: [message, film_id, favorites_count]
+      properties:
+        message: { type: string }
+        film_id: { type: integer }
+        favorites_count:
+          type: integer
+          minimum: 0
+          maximum: 5
+          description: Jumlah favorit pengguna setelah operasi.
+    Error:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    ValidationError:
+      type: object
+      required: [message, errors]
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
