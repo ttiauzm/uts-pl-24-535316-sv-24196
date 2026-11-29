@@ -29,9 +29,16 @@ class FilmController extends Controller
     }
 
     /** GET /api/films */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return response()->json(Film::latest()->get());
+        $userId = $request->user()->id;
+
+        $films = Film::latest()
+            ->withExists(['favoritedBy as is_favorite' => fn ($query) => $query->where('users.id', $userId)])
+            ->withCasts(['is_favorite' => 'boolean'])
+            ->get();
+
+        return response()->json($films);
     }
 
     /** POST /api/films */
