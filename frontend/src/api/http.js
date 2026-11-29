@@ -52,6 +52,8 @@ export const getFilms = () => http.get('/films').then((r) => r.data)
 export const createFilm = (payload) => http.post('/films', payload).then((r) => r.data)
 export const updateFilm = (id, payload) => http.put(`/films/${id}`, payload).then((r) => r.data)
 export const deleteFilm = (id) => http.delete(`/films/${id}`).then((r) => r.data)
+export const addFavorite = (id) => http.post(`/films/${id}/favorite`).then((r) => r.data)
+export const removeFavorite = (id) => http.delete(`/films/${id}/favorite`).then((r) => r.data)
 
 // Ambil pesan error yang ramah dari respons Laravel (422/401/dll)
 export function pesanError(err) {

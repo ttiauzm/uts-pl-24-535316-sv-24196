@@ -1,6 +1,14 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { getFilms, createFilm, updateFilm, deleteFilm, pesanError } from '../api/http'
+import {
+  getFilms,
+  createFilm,
+  updateFilm,
+  deleteFilm,
+  addFavorite,
+  removeFavorite,
+  pesanError,
+} from '../api/http'
 import {
   STATUS_OPTIONS,
   labelStatus,
@@ -38,6 +46,9 @@ const jumlah = computed(() => ({
   sedang_ditonton: films.value.filter((f) => f.status === 'sedang_ditonton').length,
   sudah_ditonton: films.value.filter((f) => f.status === 'sudah_ditonton').length,
 }))
+const BATAS_FAVORIT = 5
+const favoritBusyId = ref(null)
+const jumlahFavorit = computed(() => films.value.filter((f) => f.is_favorite).length)
 
 async function ambilData() {
   status.value = 'loading'
@@ -107,6 +118,25 @@ async function hapus(film) {
     await ambilData()
   } catch (err) {
     pesan.value = pesanError(err)
+  }
+}
+
+async function toggleFavorit(film) {
+  if (favoritBusyId.value) return
+  pesan.value = ''
+  favoritBusyId.value = film.id
+  try {
+    if (film.is_favorite) {
+      await removeFavorite(film.id)
+      film.is_favorite = false
+    } else {
+      await addFavorite(film.id)
+      film.is_favorite = true
+    }
+  } catch (err) {
+    pesan.value = pesanError(err)
+  } finally {
+    favoritBusyId.value = null
   }
 }
 
@@ -202,6 +232,9 @@ onMounted(ambilData)
       </button>
     </div>
 
+    <p class="small muted" aria-live="polite">
+      Film favorit: <strong>{{ jumlahFavorit }}/{{ BATAS_FAVORIT }}</strong>
+    </p>
     <p v-if="status === 'loading'" class="muted">Memuat data dari Laravel...</p>
     <p v-else-if="status === 'error'" class="alert">
       Gagal mengambil data. Pastikan backend berjalan dan token masih valid.
@@ -237,6 +270,12 @@ onMounted(ambilData)
               <div class="button-row">
                 <button type="button" class="secondary mini" @click="mulaiEdit(film)">Ubah</button>
                 <button type="button" class="secondary mini" @click="hapus(film)">Hapus</button>
+                <button type="button" class="secondary mini" 
+                :aria-pressed="Boolean(film.is_favorite)"
+                :aria-label="film.is_favorite ? `Hapus ${film.title} dari favorit` : `Jadikan ${film.title} favorit`"
+                :title="!film.is_favorite && jumlahFavorit >= BATAS_FAVORIT ? 'Batas 5 favorit tercapai' : ''"
+                :disabled="favoritBusyId === film.id || (!film.is_favorite && jumlahFavorit >= BATAS_FAVORIT)" @click="toggleFavorit(film)"> {{ film.is_favorite ? '★' : '☆' }}
+                </button>
               </div>
             </td>
           </tr>
