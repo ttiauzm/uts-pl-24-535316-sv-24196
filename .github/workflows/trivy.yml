@@ -1,0 +1,29 @@
+name: Pindai image Letterbox
+
+on:
+  push:
+  schedule:
+    - cron: "17 2 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        layanan: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bangun image aplikasi
+        run: docker build -t letterbox-${{ matrix.layanan }}:local ./${{ matrix.layanan }}
+      - name: Pindai kerentanan dengan Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: letterbox-${{ matrix.layanan }}:local
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table

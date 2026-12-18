@@ -2,7 +2,10 @@ node_modules
 dist
 .env
 .env.*
-!.env.example
+tests
+**/__tests__
+**/*.test.js
+**/*.spec.js
 .git
 .gitignore
 Dockerfile

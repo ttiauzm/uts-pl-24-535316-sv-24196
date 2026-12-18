@@ -5,10 +5,12 @@
 .gitattributes
 .env
 .env.*
-!.env.example
+auth.json
+storage/*.key
 node_modules
 vendor
 tests
+**/*Test.php
 *.md
 Dockerfile
 .dockerignore

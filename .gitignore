@@ -1,8 +1,5 @@
 # ---- Backend Laravel ----
 /backend/vendor
-/backend/.env
-/backend/.env.backup
-/backend/.env.production
 /backend/.phpunit.cache
 /backend/.phpunit.result.cache
 /backend/public/hot
@@ -17,14 +14,12 @@
 # ---- Frontend Vue ----
 /frontend/node_modules
 /frontend/dist
-/frontend/.env
-/frontend/.env.local
-/frontend/.env.*.local
 
-# ---- Docker Compose (kredensial) ----
-/.env
-/.env.local
-/.env.production
+# ---- Kredensial lokal dan laporan yang dapat memuat token ----
+.env
+.env.*
+!.env.example
+/postman/newman/
 
 # ---- Editor / OS ----
 /.idea

@@ -11,6 +11,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+# Normalkan CRLF saat build agar Nginx tidak perlu menulis konfigurasi.
+RUN sed -i 's/\r$//' nginx.conf
 
 # Alamat API dipasang saat build (dibaca Vite sebagai VITE_API_URL).
 # Default "/api" = origin yang sama, diteruskan Nginx ke service "backend".
@@ -23,10 +25,10 @@ RUN npm run build
 # =====================================================================
 FROM nginxinc/nginx-unprivileged:1.27.5-alpine3.21 AS runtime
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-# Normalkan line ending (file bisa berasal dari checkout Windows/CRLF).
-RUN sed -i 's/\r$//' /etc/nginx/conf.d/default.conf
+COPY --from=build /app/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
+
+USER nginx
 
 EXPOSE 8080
 
